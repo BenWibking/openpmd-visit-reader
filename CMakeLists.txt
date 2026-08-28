@@ -51,19 +51,30 @@ if(OPENPMD_USE_VISIT_MPI)
             CACHE STRING "VisIt's bundled MPI C include directory." FORCE)
         set(MPI_CXX_ADDITIONAL_INCLUDE_DIRS "${_VISIT_MPI_INCLUDE_DIR}"
             CACHE STRING "VisIt's bundled MPI C++ include directory." FORCE)
-        set(MPI_C_LIB_NAMES mpi pmpi CACHE STRING
-            "VisIt's bundled MPI C libraries." FORCE)
-        set(MPI_CXX_LIB_NAMES mpicxx mpi pmpi CACHE STRING
-            "VisIt's bundled MPI C++ libraries." FORCE)
+        # Some MPICH builds fold the PMPI layer into libmpi and ship no libpmpi;
+        # some ship no C++ bindings. Name only the libraries that exist.
+        set(_VISIT_MPI_C_LIB_NAMES mpi)
+        set(_VISIT_MPI_CXX_LIB_NAMES mpi)
         set(MPI_mpi_LIBRARY
             "${_VISIT_MPI_LIBRARY_DIR}/libmpi${CMAKE_SHARED_LIBRARY_SUFFIX}"
             CACHE FILEPATH "VisIt's bundled MPI library." FORCE)
-        set(MPI_pmpi_LIBRARY
-            "${_VISIT_MPI_LIBRARY_DIR}/libpmpi${CMAKE_SHARED_LIBRARY_SUFFIX}"
-            CACHE FILEPATH "VisIt's bundled PMPI library." FORCE)
-        set(MPI_mpicxx_LIBRARY
-            "${_VISIT_MPI_LIBRARY_DIR}/libmpicxx${CMAKE_SHARED_LIBRARY_SUFFIX}"
-            CACHE FILEPATH "VisIt's bundled MPI C++ library." FORCE)
+        if(EXISTS "${_VISIT_MPI_LIBRARY_DIR}/libpmpi${CMAKE_SHARED_LIBRARY_SUFFIX}")
+            list(APPEND _VISIT_MPI_C_LIB_NAMES pmpi)
+            list(APPEND _VISIT_MPI_CXX_LIB_NAMES pmpi)
+            set(MPI_pmpi_LIBRARY
+                "${_VISIT_MPI_LIBRARY_DIR}/libpmpi${CMAKE_SHARED_LIBRARY_SUFFIX}"
+                CACHE FILEPATH "VisIt's bundled PMPI library." FORCE)
+        endif()
+        if(EXISTS "${_VISIT_MPI_LIBRARY_DIR}/libmpicxx${CMAKE_SHARED_LIBRARY_SUFFIX}")
+            list(INSERT _VISIT_MPI_CXX_LIB_NAMES 0 mpicxx)
+            set(MPI_mpicxx_LIBRARY
+                "${_VISIT_MPI_LIBRARY_DIR}/libmpicxx${CMAKE_SHARED_LIBRARY_SUFFIX}"
+                CACHE FILEPATH "VisIt's bundled MPI C++ library." FORCE)
+        endif()
+        set(MPI_C_LIB_NAMES "${_VISIT_MPI_C_LIB_NAMES}" CACHE STRING
+            "VisIt's bundled MPI C libraries." FORCE)
+        set(MPI_CXX_LIB_NAMES "${_VISIT_MPI_CXX_LIB_NAMES}" CACHE STRING
+            "VisIt's bundled MPI C++ libraries." FORCE)
     else()
         message(WARNING
             "OPENPMD_USE_VISIT_MPI is ON, but VisIt's bundled MPI was not "
@@ -256,7 +267,7 @@ set_target_properties(adios2::cxx11 PROPERTIES
 set_target_properties(adios2::cxx11_mpi PROPERTIES
   IMPORTED_LOCATION \"${VISIT_LIBRARY_DIR}/libadios2_cxx11_mpi${CMAKE_SHARED_LIBRARY_SUFFIX}\"
   INTERFACE_INCLUDE_DIRECTORIES \"${VISIT_ROOT_INCLUDE_DIR}/adios2/include\"
-  INTERFACE_COMPILE_DEFINITIONS \"ADIOS2_USE_MPI=1\"
+  INTERFACE_COMPILE_DEFINITIONS \"ADIOS2_USE_MPI=1;ADIOS2_HAVE_MPI=1\"
   INTERFACE_LINK_LIBRARIES \"${VISIT_LIBRARY_DIR}/libadios2_cxx11${CMAKE_SHARED_LIBRARY_SUFFIX};${VISIT_LIBRARY_DIR}/libadios2_core_mpi${CMAKE_SHARED_LIBRARY_SUFFIX};${VISIT_LIBRARY_DIR}/libadios2_core${CMAKE_SHARED_LIBRARY_SUFFIX};${VISIT_LIBRARY_DIR}/libadios2_perfstubs${CMAKE_SHARED_LIBRARY_SUFFIX}\")
 set_target_properties(adios2::cxx PROPERTIES
   IMPORTED_LOCATION \"${VISIT_LIBRARY_DIR}/libadios2_cxx11${CMAKE_SHARED_LIBRARY_SUFFIX}\"
@@ -265,7 +276,7 @@ set_target_properties(adios2::cxx PROPERTIES
 set_target_properties(adios2::cxx_mpi PROPERTIES
   IMPORTED_LOCATION \"${VISIT_LIBRARY_DIR}/libadios2_cxx11_mpi${CMAKE_SHARED_LIBRARY_SUFFIX}\"
   INTERFACE_INCLUDE_DIRECTORIES \"${VISIT_ROOT_INCLUDE_DIR}/adios2/include\"
-  INTERFACE_COMPILE_DEFINITIONS \"ADIOS2_USE_MPI=1\"
+  INTERFACE_COMPILE_DEFINITIONS \"ADIOS2_USE_MPI=1;ADIOS2_HAVE_MPI=1\"
   INTERFACE_LINK_LIBRARIES \"${VISIT_LIBRARY_DIR}/libadios2_cxx11${CMAKE_SHARED_LIBRARY_SUFFIX};${VISIT_LIBRARY_DIR}/libadios2_core_mpi${CMAKE_SHARED_LIBRARY_SUFFIX};${VISIT_LIBRARY_DIR}/libadios2_core${CMAKE_SHARED_LIBRARY_SUFFIX};${VISIT_LIBRARY_DIR}/libadios2_perfstubs${CMAKE_SHARED_LIBRARY_SUFFIX}\")
 ")
     file(WRITE "${_VISIT_ADIOS2_SHIM_DIR}/adios2-config-version.cmake"
